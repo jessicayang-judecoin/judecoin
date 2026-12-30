@@ -37,6 +37,7 @@
 #include <boost/asio/strand.hpp>
 #include <condition_variable>
 #include <boost/lambda/lambda.hpp>
+#include <boost/asio/bind_executor.hpp>
 #include <openssl/ssl.h>
 #include <openssl/pem.h>
 #include "misc_log_ex.h"
@@ -615,7 +616,7 @@ bool ssl_options_t::handshake(
         socket.async_handshake(
           type,
           boost::asio::buffer(buffer),
-          strand.wrap(on_handshake)
+          boost::asio::bind_executor(strand, on_handshake)
         );
       }
     );
@@ -686,7 +687,8 @@ std::string get_hr_ssl_fingerprint_from_file(const std::string& cert_path, const
     const boost::system::error_code err_code(errno, boost::system::system_category());
     throw boost::system::system_error(err_code, "Failed to open certificate file '" + cert_path + "'");
   }
-  std::unique_ptr<FILE, decltype(&fclose)> file(fp, &fclose);
+  auto _fclose = [](FILE* f){ if (f) fclose(f); };
+  std::unique_ptr<FILE, decltype(_fclose)> file(fp, _fclose);
 
   // Extract certificate structure from file
   X509* ssl_cert_handle = PEM_read_X509(file.get(), NULL, NULL, NULL);

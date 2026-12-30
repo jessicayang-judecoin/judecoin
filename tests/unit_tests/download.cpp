@@ -26,9 +26,17 @@
 // STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 // THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-#include <assert.h>
+#include "common/download.h"
 
-static_assert(1, "FAIL");
-int main(int argc, char *argv[]) {
-	return 0;
+#include "gtest/gtest.h"
+
+TEST(download, content_range_starts_at)
+{
+  EXPECT_TRUE(tools::content_range_starts_at("bytes 1024-2047/4096", 1024));
+  EXPECT_TRUE(tools::content_range_starts_at("bytes 1024-", 1024));
+
+  EXPECT_FALSE(tools::content_range_starts_at("bytes 0-2047/4096", 1024));
+  EXPECT_FALSE(tools::content_range_starts_at("bytes 10240-20479/40960", 1024));
+  EXPECT_FALSE(tools::content_range_starts_at("bytes=1024-2047/4096", 1024));
+  EXPECT_FALSE(tools::content_range_starts_at("", 1024));
 }
